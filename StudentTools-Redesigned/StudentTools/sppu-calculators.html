@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPPU SGPA & CGPA Calculator | StudentTools</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f7ff;
+      color: #172554;
+    }
+    header {
+      background: #1455c0;
+      color: white;
+      padding: 22px 7%;
+    }
+    header a { color: white; text-decoration: none; }
+    header h1 { margin: 0 0 6px; }
+    header p { margin: 0; color: #dbeafe; }
+    main { max-width: 950px; margin: 35px auto; padding: 0 18px; }
+    .intro { text-align: center; margin-bottom: 25px; }
+    .intro h2 { margin-bottom: 8px; }
+    .tabs { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 18px;
+      cursor: pointer;
+      font-weight: bold;
+      background: #e0eaff;
+      color: #17469b;
+    }
+    button.active, .primary { background: #1455c0; color: white; }
+    .panel {
+      background: white;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 5px 22px #1e3a8a12;
+    }
+    .hidden { display: none; }
+    .row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr 1fr auto;
+      gap: 12px;
+      align-items: end;
+      margin: 12px 0;
+    }
+    .row.cgpa-row { grid-template-columns: 1fr 1fr auto; }
+    label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: white;
+      font-size: 15px;
+    }
+    .remove { background: #fee2e2; color: #991b1b; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .result {
+      margin-top: 22px;
+      padding: 18px;
+      border-radius: 10px;
+      background: #eff6ff;
+      display: none;
+    }
+    .result strong { font-size: 30px; color: #1455c0; }
+    .note { color: #64748b; font-size: 13px; line-height: 1.5; }
+    footer { text-align: center; padding: 25px; color: #64748b; }
+    @media(max-width: 650px) {
+      .row, .row.cgpa-row { grid-template-columns: 1fr 1fr; }
+      .row > div:first-child { grid-column: 1 / -1; }
+      .row .remove { grid-column: 1 / -1; }
+      .panel { padding: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1><a href="index.html">StudentTools</a></h1>
+    <p>SPPU Academic Calculators</p>
+  </header>
+
+  <main>
+    <div class="intro">
+      <h2>SPPU SGPA & CGPA Calculator</h2>
+      <p>Calculate your semester and cumulative grade point average.</p>
+    </div>
+
+    <div class="tabs">
+      <button id="sgpaTab" class="active" onclick="showTab('sgpa')">SGPA Calculator</button>
+      <button id="cgpaTab" onclick="showTab('cgpa')">CGPA Calculator</button>
+    </div>
+
+    <section class="panel" id="sgpaPanel">
+      <h2>SGPA Calculator</h2>
+      <p class="note">Enter each subject's credits and the grade shown on your marksheet.</p>
+      <div id="subjects"></div>
+      <div class="actions">
+        <button onclick="addSubject()">+ Add Subject</button>
+        <button class="primary" onclick="calculateSGPA()">Calculate SGPA</button>
+      </div>
+      <div class="result" id="sgpaResult" aria-live="polite"></div>
+    </section>
+
+    <section class="panel hidden" id="cgpaPanel">
+      <h2>CGPA Calculator</h2>
+      <p class="note">Enter the SGPA and total credits for each completed semester.</p>
+      <div id="semesters"></div>
+      <div class="actions">
+        <button onclick="addSemester()">+ Add Semester</button>
+        <button class="primary" onclick="calculateCGPA()">Calculate CGPA</button>
+      </div>
+      <div class="result" id="cgpaResult" aria-live="polite"></div>
+    </section>
+
+    <p class="note" style="margin-top:22px">
+      Grade points used: O = 10, A+ = 9, A = 8, B+ = 7,
+      B = 6, C = 5, P = 4, F/AB = 0.
+      PP and NP non-credit courses are excluded.
+      Always verify your course's applicable SPPU pattern and regulations.
+      This calculator is an estimate, not an official university result.
+    </p>
+  </main>
+
+  <footer>© 2026 StudentTools | Made for students</footer>
+
+  <script>
+    const gradePoints = {
+      O: 10, "A+": 9, A: 8, "B+": 7,
+      B: 6, C: 5, P: 4, F: 0, AB: 0
+    };
+
+    function showTab(tab) {
+      document.getElementById("sgpaPanel").classList.toggle("hidden", tab !== "sgpa");
+      document.getElementById("cgpaPanel").classList.toggle("hidden", tab !== "cgpa");
+      document.getElementById("sgpaTab").classList.toggle("active", tab === "sgpa");
+      document.getElementById("cgpaTab").classList.toggle("active", tab === "cgpa");
+    }
+
+    function addSubject() {
+      const container = document.getElementById("subjects");
+      const row = document.createElement("div");
+      row.className = "row";
+      row.innerHTML = `
+        <div>
+          <label>Subject name</label>
+          <input type="text" placeholder="e.g. Mathematics">
+        </div>
+        <div>
+          <label>Credits</label>
+          <input class="credits" type="number" min="0.01" step="0.01" placeholder="4">
+        </div>
+        <div>
+          <label>Grade</label>
+          <select class="grade">
+            <option value="O">O (10)</option>
+            <option value="A+">A+ (9)</option>
+            <option value="A">A (8)</option>
+            <option value="B+">B+ (7)</option>
+            <option value="B">B (6)</option>
+            <option value="C">C (5)</option>
+            <option value="P">P (4)</option>
+            <option value="F">F (0)</option>
+            <option value="AB">AB (0)</option>
+            <option value="PP">PP (non-credit)</option>
+            <option value="NP">NP (non-credit)</option>
+          </select>
+        </div>
+        <button class="remove" onclick="this.parentElement.remove()">Remove</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function addSemester() {
+      const container = document.getElementById("semesters");
+      const row = document.createElement("div");
+      row.className = "row cgpa-row";
+      row.innerHTML = `
+        <div>
+          <label>Semester SGPA</label>
+          <input class="sgpa" type="number" min="0" max="10" step="0.01" placeholder="8.50">
+        </div>
+        <div>
+          <label>Semester total credits</label>
+          <input class="semCredits" type="number" min="0.01" step="0.01" placeholder="22">
+        </div>
+        <button class="remove" onclick="this.parentElement.remove()">Remove</button>
+      `;
+      container.appendChild(row);
+    }
+
+    function showError(elementId, message) {
+      const result = document.getElementById(elementId);
+      result.style.display = "block";
+      result.innerHTML = `<span style="color:#b91c1c">${message}</span>`;
+    }
+
+    function calculateSGPA() {
+      const rows = [...document.querySelectorAll("#subjects .row")];
+      let weightedPoints = 0;
+      let totalCredits = 0;
+
+      if (!rows.length) {
+        showError("sgpaResult", "Please add at least one subject.");
+        return;
+      }
+
+      for (const row of rows) {
+        const creditsInput = row.querySelector(".credits");
+        const grade = row.querySelector(".grade").value;
+
+        // Non-credit courses are not included in the calculation.
+        if (grade === "PP" || grade === "NP") continue;
+
+        const credits = Number(creditsInput.value);
+        if (!creditsInput.value || !Number.isFinite(credits) || credits <= 0) {
+          showError("sgpaResult", "Enter valid positive credits for every credit-bearing subject.");
+          return;
+        }
+
+        weightedPoints += credits * gradePoints[grade];
+        totalCredits += credits;
+      }
+
+      if (totalCredits === 0) {
+        showError("sgpaResult", "Add at least one credit-bearing subject.");
+        return;
+      }
+
+      const sgpa = weightedPoints / totalCredits;
+      const result = document.getElementById("sgpaResult");
+      result.style.display = "block";
+      result.innerHTML = `Your SGPA is <strong>${sgpa.toFixed(2)}</strong>
+        <p>Total credits counted: ${totalCredits}</p>
+        <p class="note">Calculated using the credit-weighted grade-point formula.</p>`;
+    }
+
+    function calculateCGPA() {
+      const rows = [...document.querySelectorAll("#semesters .row")];
+      let weightedPoints = 0;
+      let totalCredits = 0;
+
+      if (!rows.length) {
+        showError("cgpaResult", "Please add at least one semester.");
+        return;
+      }
+
+      for (const row of rows) {
+        const sgpaInput = row.querySelector(".sgpa");
+        const creditsInput = row.querySelector(".semCredits");
+        const sgpa = Number(sgpaInput.value);
+        const credits = Number(creditsInput.value);
+
+        if (
+          !sgpaInput.value || !creditsInput.value ||
+          !Number.isFinite(sgpa) || sgpa < 0 || sgpa > 10 ||
+          !Number.isFinite(credits) || credits <= 0
+        ) {
+          showError("cgpaResult", "Enter a valid SGPA (0–10) and positive semester credits for every row.");
+          return;
+        }
+
+        weightedPoints += sgpa * credits;
+        totalCredits += credits;
+      }
+
+      const cgpa = weightedPoints / totalCredits;
+      const result = document.getElementById("cgpaResult");
+      result.style.display = "block";
+      result.innerHTML = `Your CGPA is <strong>${cgpa.toFixed(2)}</strong>
+        <p>Total credits counted: ${totalCredits}</p>
+        <p class="note">Calculated using semester SGPA weighted by semester credits.</p>`;
+    }
+
+    // Start with three subject rows and two semester rows.
+    addSubject();
+    addSubject();
+    addSubject();
+    addSemester();
+    addSemester();
+  </script>
+</body>
+</html>
