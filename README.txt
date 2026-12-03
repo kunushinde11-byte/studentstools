@@ -1,0 +1,1 @@
+STUDENTTOOLS REDESIGN\n1. Extract the ZIP.\n2. Open index.html in Chrome.\n3. Edit index.html (content), style.css (design), script.js (functionality).\nNo server or installation required. Grade formulas vary by university; verify your institution's rules.
